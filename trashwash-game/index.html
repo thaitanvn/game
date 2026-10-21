@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Một Từ – Hai Thế Giới | Mini Challenge</title>
+<style>
+/* Theme adapted from the three FORLIFE TRASHWALK 2026–2027 documents.
+   All typography uses local system fonts; works offline without external resources. */
+:root{font-family:Calibri,'Aptos','Segoe UI',Arial,sans-serif;color:#183b23;background:#eef4e9}
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#edf3e7;overscroll-behavior:none;background-image:radial-gradient(circle at 92% 5%,#dcebd6 0,transparent 32%);color:#183b23}
+.shell{max-width:480px;height:100vh;height:100dvh;min-height:0;margin:auto;padding:clamp(8px,2dvh,18px) 16px 9px;display:flex;flex-direction:column;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;color:#276b39;font-weight:800;font-size:11px;letter-spacing:1.1px}
+.spark{font-size:24px;color:#2c803c}.panel{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:clamp(6px,1.6dvh,12px)}
+.center{text-align:center}.glyph{font-size:58px;line-height:1.2;color:#27823a}
+h1{font-size:clamp(27px,7vw,37px);line-height:1.16;margin:8px 0 13px;letter-spacing:-.5px;color:#173b21}
+h2{font-size:26px;margin:0;line-height:1.25;color:#1c512a}
+.muted{color:#5b7460;line-height:1.6;margin:0}
+.field{width:100%;padding:16px 17px;background:#fff;color:#1c3d26;border:1.5px solid #cbdcc5;border-radius:10px;font-family:inherit;font-size:17px;outline:none}
+.field:focus{border-color:#2b803d;box-shadow:0 0 0 3px #2b803d22}
+.btn{border:0;border-radius:10px;padding:clamp(10px,1.7dvh,14px) 14px;background:#287d39;color:#fff;font-family:inherit;font-size:16px;font-weight:800;cursor:pointer;width:100%;transition:transform .1s,filter .15s;box-shadow:0 4px 10px #1b60201b}
+.btn:active,.opt:active{transform:scale(.985)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.hint{font-size:12px;color:#69816b;text-align:center}
+.progress{display:flex;gap:6px}.bar{height:6px;flex:1;border-radius:5px;background:#d3e1cd}.bar.on{background:#2e823e}
+.stats{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#31713d;font-size:13px;font-weight:800}.time-readout{font-variant-numeric:tabular-nums;white-space:nowrap}.finish-time{margin:4px auto 0;font-size:clamp(13px,3.6vw,17px);color:#276b39;font-weight:900;font-variant-numeric:tabular-nums}
+.wordcard{background:#fff;border:1px solid #d3e2cc;border-radius:15px;padding:clamp(10px,2dvh,18px) 12px;text-align:center;box-shadow:0 8px 22px #234f1c10}
+.smallcap{font-size:12px;color:#387c47;letter-spacing:1.6px;font-weight:800}
+.keyword{font-size:clamp(32px,10vw,52px);font-weight:900;letter-spacing:2px;margin:2px 0 7px;color:#237436}
+.question{font-size:clamp(13px,3.6vw,16px);font-weight:700;line-height:1.3;color:#193b22}
+.options{display:grid;gap:clamp(5px,1dvh,9px)}.opt{background:#fbfdf9;border:1.5px solid #d2e0ce;border-radius:11px;padding:9px 11px;text-align:left;color:#203e26;display:flex;align-items:center;gap:12px;font-family:inherit;font-size:clamp(13px,3.8vw,16px);cursor:pointer;min-height:clamp(40px,7.5dvh,54px)}
+.opt .letter{flex:none;display:grid;place-items:center;background:#e1eedb;color:#27783b;width:32px;height:32px;border-radius:8px;font-weight:800}
+.opt.good{border-color:#278440;background:#e2f3df}.opt.bad{border-color:#b93d42;background:#ffebea}
+.opt:disabled{cursor:default}.feedback{border-radius:11px;padding:clamp(10px,2dvh,16px);background:#deecd9;line-height:1.35;color:#234f2b;font-size:clamp(12px,3.5vw,15px)}.feedback strong{display:block;margin-bottom:4px}
+.footer{flex:none;color:#5b8561;font-size:10px;text-align:center;padding-top:6px;font-weight:600}
+.endicon{font-size:66px}.score{font-size:50px;font-weight:900;color:#287d39}
+.reveal{padding:22px;border:1px solid #d3e1cd;border-radius:15px;background:#fff;text-align:center;box-shadow:0 7px 20px #1d551b10}
+.revealword{font-size:66px;font-weight:900;letter-spacing:3px;color:#237a35}
+.divider{height:1px;background:#d7e5d1;margin:12px 0}.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{border:1px solid #dce8d8;border-radius:11px;background:#f1f7ee;padding:13px 8px;font-size:13px;line-height:1.5;text-align:center;color:#335c3c}
+.tile b{display:block;font-size:15px;margin-bottom:5px;color:#226c32}
+/* Compact answer reveal: show waste category only after the player has answered. */
+.category{margin-top:5px;font-size:clamp(11px,2.95vw,14px);line-height:1.15;color:#17642c;font-weight:900;letter-spacing:.1px}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.progress{gap:3px}.progress .bar{height:5px}
+@media(max-height:680px){.category{font-size:11px;margin-top:3px}.feedback{padding:7px 9px}}
+/* Screen must fit after answers are revealed: feedback REPLACES the large word card. */
+@media(max-height:680px){
+  .shell{padding-top:7px;padding-bottom:5px}
+  .panel{gap:6px}
+  .top{font-size:10px}.spark{font-size:18px}
+  .wordcard{padding:9px 10px}.keyword{font-size:clamp(30px,9vw,44px);margin:0 0 4px}
+  .question{font-size:13px;line-height:1.24}
+  .opt{min-height:38px;padding:6px 9px;font-size:13px;gap:8px}
+  .opt .letter{width:26px;height:26px;border-radius:6px}
+  .feedback{padding:9px 11px;font-size:12px;line-height:1.3}
+  .btn{padding:10px 12px;font-size:14px}
+  .progress .bar{height:4px}
+  .smallcap{font-size:10px}.footer{font-size:9px;padding-top:3px}
+  .reveal{padding:12px}.revealword{font-size:48px}
+  .endicon{font-size:39px}.score{font-size:36px}
+  h2{font-size:20px}.muted{line-height:1.3;font-size:13px}
+  .tile{padding:8px 6px;font-size:11px;line-height:1.3}.tile b{font-size:13px}
+}
+@media(max-height:540px){
+  .panel{gap:4px}.wordcard{padding:6px 8px}
+  .opt{min-height:32px;padding:4px 7px}.opt .letter{width:24px;height:24px}
+  .feedback{padding:6px 9px;font-size:11px}.btn{padding:8px}
+  .keyword{font-size:29px}.question{font-size:12px}
+  .stats{font-size:11px}.top{font-size:9px}
+  .reveal{padding:8px}.revealword{font-size:39px}.divider{margin:6px 0}
+}
+@media(max-width:350px){.shell{padding-left:10px;padding-right:10px}.opt{font-size:12px}.question{font-size:12px}}
+
+@media(prefers-reduced-motion:no-preference){.panel{animation:appear .28s ease-out}@keyframes appear{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}}
+</style>
+</head>
+<body><main class="shell"><header class="top"><span>FORLIFE</span><span class="spark">✦</span></header><section class="panel" id="panel" aria-live="polite"></section></main>
+<script>
+'use strict';
+const items=[
+{word:'NÓNG',q:'Cụm từ nào dùng “nóng” theo nghĩa chuyển?',choices:['Nước nóng','Tin nóng','Bếp nóng'],right:1,why:'“Tin nóng” chỉ thông tin mới hoặc cấp thiết, không phải nhiệt độ.'},
+{word:'LẠNH',q:'Cụm từ nào dùng “lạnh” theo nghĩa chuyển?',choices:['Đá lạnh','Nước lạnh','Thái độ lạnh nhạt'],right:2,why:'“Lạnh nhạt” nói về thái độ, không phải nhiệt độ.'},
+{word:'SẠCH',q:'Cụm từ nào dùng “sạch” theo nghĩa chuyển?',choices:['Sàn nhà sạch','Làm ăn sạch','Áo sạch'],right:1,why:'“Làm ăn sạch” diễn tả cách làm việc minh bạch, đúng đắn.'},
+{word:'BẨN',q:'Cụm từ nào dùng “bẩn” theo nghĩa chuyển?',choices:['Chơi bẩn','Giày bẩn','Sàn bẩn'],right:0,why:'“Chơi bẩn” chỉ hành vi thiếu công bằng chứ không phải vết bẩn.'},
+{word:'NẶNG',q:'Cụm từ nào dùng “nặng” theo nghĩa chuyển?',choices:['Vali nặng','Tạ nặng','Nặng lòng'],right:2,why:'“Nặng lòng” mô tả cảm xúc thay vì khối lượng.'},
+{word:'RÁC',q:'Trong doanh nghiệp, điều gì cũng có thể được gọi là “rác”?',choices:['Chỉ giấy vụn, chai nhựa','Cuộc họp không tạo giá trị','Chỉ đồ dùng hỏng'],right:1,why:'Hoạt động không tạo giá trị cũng có thể là rác.'},
+{word:'TÌNH HUỐNG 1',q:'Hành động nào đang tạo ra rác?',choices:['Tự động hóa việc lặp lại','Làm báo cáo không ai sử dụng','Loại bỏ việc trùng lặp'],right:1,category:'RÁC TRONG CÔNG VIỆC'},
+{word:'TÌNH HUỐNG 2',q:'Tin nhắn nào đang tạo ra rác?',choices:['“Anh A hoàn thành trước 17h nhé!”','“Các phòng chủ động xử lý sớm nhé!”','“Chị B phản hồi trước 15h nhé!”'],right:1,category:'RÁC TRONG GIAO TIẾP'},
+{word:'TÌNH HUỐNG 3',q:'Cuộc họp nào được xem là rác?',choices:['Họp để ra quyết định','Họp để phân công trách nhiệm','Họp xong không có kết luận và người chịu trách nhiệm'],right:2,category:'RÁC TRONG HỌP VÀ BÁO CÁO'},
+{word:'TÌNH HUỐNG 4',q:'Tình huống nào là rác?',choices:['Hồ sơ qua nhiều bước duyệt không cần thiết','Cải tiến quy trình để giảm thời gian','Mỗi bước duyệt đều có mục đích'],right:0,category:'RÁC TRONG QUY TRÌNH'},
+{word:'TÌNH HUỐNG 5',q:'Tình huống nào tạo ra rác?',choices:['Dùng số liệu đã kiểm chứng','Cập nhật đúng phiên bản','Nhiều file số liệu, không biết bản nào đúng'],right:2,category:'RÁC TRONG DỮ LIỆU VÀ CÔNG CỤ'},
+{word:'TÌNH HUỐNG 6',q:'Đâu là lãng phí nguồn lực?',choices:['Sử dụng đúng năng lực nhân sự','Người giỏi liên tục làm việc sự vụ','Rà soát chi phí định kỳ'],right:1,category:'RÁC TRONG TÀI SẢN VÀ NGUỒN LỰC'},
+{word:'TÌNH HUỐNG 7',q:'Hành vi nào đang tạo ra rác?',choices:['Chủ động báo khi gặp khó khăn','Nhận trách nhiệm và tìm giải pháp','Xong phần mình là hết trách nhiệm, dù kết quả chung chưa đạt'],right:2,category:'RÁC TRONG HÀNH VI VÀ VĂN HÓA'},
+{word:'TÌNH HUỐNG 8',q:'Suy nghĩ nào đang tạo ra rác?',choices:['“Bận rộn nghĩa là tôi tạo ra giá trị.”','“Tôi quan tâm đến kết quả cuối cùng.”','“Cách làm cũ có thể cần thay đổi.”'],right:0,category:'RÁC TRONG SUY NGHĨ CÁ NHÂN'}
+];
+let player='',idx=-1,points=0,answer=null,showFinish=false;
+let startedAt=null,elapsedSeconds=0,ticker=null;
+function stopTimer(){if(ticker!==null){clearInterval(ticker);ticker=null}}
+function updateTimer(){
+  if(startedAt===null || showFinish)return;
+  elapsedSeconds=Math.floor((performance.now()-startedAt)/1000);
+  const timer=document.getElementById('time-live');
+  if(timer)timer.textContent='⏱ '+elapsedSeconds+'s';
+}
+function startTimer(){stopTimer();elapsedSeconds=0;startedAt=performance.now();ticker=setInterval(updateTimer,200)}
+function finishTimer(){updateTimer();stopTimer();startedAt=null;}
+const panel=document.getElementById('panel');
+function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function render(){
+if(idx<0){panel.innerHTML=`<div class="center"><div class="glyph">◈</div><h1>MỘT TỪ – HAI NGHĨA</h1></div><div><input class="field" id="name" maxlength="32" placeholder="Tên của bạn..." autocomplete="off" aria-label="Tên người chơi"><div style="height:14px"></div><button class="btn" id="start" disabled>BẮT ĐẦU →</button></div>`;const input=document.getElementById('name'),b=document.getElementById('start');input.value=player;input.addEventListener('input',()=>{player=input.value.trim();b.disabled=!player});b.disabled=!player;b.onclick=()=>{player=input.value.trim();if(!player)return;idx=0;points=0;answer=null;showFinish=false;startTimer();render()};input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!b.disabled)b.click()});return}
+if(showFinish){panel.innerHTML=`<div class="center"><div class="endicon">🏆</div><h2>${safe(player)}</h2><div class="score">${points}/${items.length*100}</div><div class="finish-time">THỜI GIAN: ${elapsedSeconds} GIÂY</div></div><div class="reveal"><div class="revealword">RÁC</div><div class="divider"></div><div class="two"><div class="tile"><b>Rác vật lý</b>Đồ vật không còn giá trị sử dụng</div><div class="tile"><b>Rác phi vật lý</b>Việc làm không tạo giá trị</div></div></div><button class="btn" id="again">CHƠI LẠI</button>`;document.getElementById('again').onclick=()=>{stopTimer();startedAt=null;elapsedSeconds=0;idx=-1;points=0;answer=null;showFinish=false;render()};return}
+const x=items[idx];panel.innerHTML=`<div class="stats"><span>CÂU ${idx+1} / ${items.length}</span><span class="time-readout" id="time-live">⏱ ${elapsedSeconds}s</span><span>★ ${points}</span></div><div class="progress">${items.map((_,i)=>`<div class="bar ${i<=idx?'on':''}"></div>`).join('')}</div>${answer===null?`<div class="wordcard"><div class="keyword">${x.word}</div><div class="question">${x.q}</div></div>`:`<div class="feedback" role="status"><strong>${answer===x.right?'✓ ĐÚNG':'✗ SAI'} · ${'ABC'[x.right]}. ${safe(x.choices[x.right])}</strong>${x.category?`<div class="category">${safe(x.category)}</div>`:''}<strong class="sr-only"></strong></div>`}<div class="options">${x.choices.map((v,i)=>`<button type="button" class="opt ${answer!==null?(i===x.right?'good':i===answer?'bad':''):''}" data-answer="${i}" ${answer!==null?'disabled':''}><span class="letter">${'ABC'[i]}</span><span>${safe(v)}</span>${answer!==null&&i===x.right?'<span aria-label="đúng">✓</span>':''}</button>`).join('')}</div>${answer!==null?`<button class="btn" id="next">${idx===items.length-1?'KẾT QUẢ':'TIẾP →'}</button>`:''}`;
+if(answer===null){panel.querySelectorAll('[data-answer]').forEach(b=>b.onclick=()=>{answer=Number(b.dataset.answer);if(answer===x.right)points+=100;render()})}else document.getElementById('next').onclick=()=>{if(idx===items.length-1){finishTimer();showFinish=true;}else idx++;answer=null;render()};}
+render();
+</script></body></html>
