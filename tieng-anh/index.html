@@ -2,8 +2,11 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
 <title>English Adventure</title>
 <style>
 *{box-sizing:border-box}
@@ -55,6 +58,31 @@ header{padding:6px 14px}.msg{margin:6px 0}.msg .en{font-size:19px}.msg .b{paddin
 #heard{min-height:36px;font-size:17px;margin:4px 0;padding:5px 10px}#hint{min-height:0}
 .acts button{font-size:17px;padding:7px 14px}
 }
+/* Giao diện dọc: điện thoại, tablet. Không ảnh hưởng laptop */
+@media (orientation:portrait), (max-width:600px){
+body{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button{touch-action:manipulation}
+#app{height:100vh;height:100dvh}
+header{gap:6px;padding:6px 8px;padding-top:calc(6px + env(safe-area-inset-top));font-size:14px;flex-shrink:0}
+header b{flex:1 0 100%}
+#score{flex:1}
+header button,header select{padding:5px 8px}
+#chat{flex:1 1 0;min-height:30vh;padding:8px}
+.msg{gap:6px;margin:6px 0}.msg .av{font-size:24px}
+.msg .b{max-width:86%;padding:7px 10px}
+.msg .en{font-size:17px}.msg .vi{display:block;font-size:13px}
+.sys{margin:8px 0;font-size:14px}
+#dock{display:flex;flex-direction:column;flex:0 1 auto;min-height:0;max-height:58vh;max-height:58dvh;overflow:hidden;padding:6px 8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+#sugs{flex:1 1 auto;min-height:0;overflow-y:auto}
+.sug{gap:6px;padding:5px 8px;margin-bottom:5px}
+.sug .en{font-size:16px}.sug .vi{font-size:12px}
+.sug button{padding:8px 10px;font-size:14px;white-space:nowrap}
+#heard{flex-shrink:0;font-size:16px;min-height:36px;max-height:64px;overflow-y:auto;margin:4px 0;padding:5px 8px}
+#hint{flex-shrink:0;min-height:0;font-size:13px}
+.acts{flex-shrink:0;gap:8px;margin-top:4px}
+.acts button{flex:1;min-width:0;font-size:17px;padding:12px 4px}
+.card{padding:24px 16px}
+}
 </style>
 </head>
 <body>
@@ -92,10 +120,14 @@ header{padding:6px 14px}.msg{margin:6px 0}.msg .en{font-size:19px}.msg .b{paddin
 </div>
 
 <script>
+/* ========== AN TOÀN ========== */
+if(location.protocol==="http:"&&!["localhost","127.0.0.1"].includes(location.hostname))location.replace("https:"+location.href.slice(5));
+if(window.top!==window.self)document.documentElement.innerHTML=""; // không cho trang khác nhúng app
+
 /* ========== CÀI ĐẶT ========== */
-const USERS = {
-  "1111": {id:"k2020", level:1, name:"Bé 2020"},
-  "2222": {id:"k2017", level:2, name:"Bé 2017"}
+const USERS = { // khóa là mã băm SHA-256 của mật khẩu, không ghi mật khẩu thật
+  "01baa1326d8438f15b07cd1a79bda68e235a0feed535f92eaa5feb8f9eca1c9c": {id:"k2020", level:1, name:"Bé 2020"},
+  "225ee8f3498e4adffb0ef29606dfe298b32fcb01e84f8e5f792bfbf1001f87b4": {id:"k2017", level:2, name:"Bé 2017"}
 };
 
 /* Từ thay đổi ngẫu nhiên mỗi tập truyện: [tiếng Anh, tiếng Việt] */
@@ -470,6 +502,21 @@ const rand=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 const synth=window.speechSynthesis;
+const UA=navigator.userAgent;
+const IOS=/iPhone|iPad|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+const MOBILE=IOS||/Android/i.test(UA);
+/* Điện thoại hay trả kết quả cộng dồn ("maybe" → "maybe a" → ...): đoạn sau đã chứa đoạn trước thì thay, không nối */
+function mergeText(list){
+  const key=t=>t.toLowerCase().replace(/[^a-z0-9 ]/g,"").trim();
+  const out=[];
+  for(const t of list){
+    if(!key(t))continue;
+    const last=out.length?key(out[out.length-1]):null;
+    if(last!==null&&(key(t)+" ").startsWith(last+" "))out[out.length-1]=t;
+    else out.push(t);
+  }
+  return out.join(" ");
+}
 
 let user=null, save=null, vars={}, queue=[], turn=null, rec=null, recId=0, listening=false, heard="", alts=[], tries=0, session=0, showVi=true, speaking=0;
 
@@ -477,7 +524,13 @@ let user=null, save=null, vars={}, queue=[], turn=null, rec=null, recId=0, liste
 function load(){
   let s=null;
   try{s=JSON.parse(localStorage.getItem("ea_"+user.id))}catch(e){}
-  save=Object.assign({stars:0,episodes:0,badges:[],order:[],camp:[],speed:user.level===1?0.7:0.9},s||{});
+  const def={stars:0,episodes:0,badges:[],order:[],camp:[],speed:user.level===1?0.7:0.9};
+  save=Object.assign({},def,s&&typeof s==="object"?s:{});
+  for(const k of ["stars","episodes","speed"])if(!Number.isFinite(save[k]))save[k]=def[k];
+  if(!Array.isArray(save.badges))save.badges=[];
+  const valid=(a,n)=>Array.isArray(a)?a.filter(i=>Number.isInteger(i)&&i>=0&&i<n):[];
+  save.order=valid(save.order,STORIES[user.level].length);
+  save.camp=valid(save.camp,CAMP[user.level].length);
 }
 function store(){try{localStorage.setItem("ea_"+user.id,JSON.stringify(save))}catch(e){}}
 function score(){$("score").textContent=`⭐ ${save.stars}  🏅 ${save.episodes}`}
@@ -485,7 +538,7 @@ function score(){$("score").textContent=`⭐ ${save.stars}  🏅 ${save.episodes
 /* ---- Đọc tiếng Anh ---- */
 function voice(){
   const v=synth?synth.getVoices().filter(x=>/^en[-_]/i.test(x.lang)):[];
-  return v.find(x=>/natural/i.test(x.name)&&/en-US/i.test(x.lang))||v.find(x=>/Google US/i.test(x.name))||v.find(x=>/en-US/i.test(x.lang))||v[0];
+  return v.find(x=>/natural/i.test(x.name)&&/en-US/i.test(x.lang))||v.find(x=>/Google US/i.test(x.name))||v.find(x=>/Samantha/i.test(x.name))||v.find(x=>/en-US/i.test(x.lang))||v[0];
 }
 function say(text){
   if(!synth)return;
@@ -606,20 +659,21 @@ function startMic(){
   stopMic();
   const my=++recId;
   heard="";alts=[];listening=true;$("hint").textContent="";
-  rec=new SR();rec.lang="en-US";rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=3;
+  rec=new SR();rec.lang="en-US";rec.continuous=!MOBILE; // điện thoại: nói xong một câu là tự dừngrec.interimResults=true;rec.maxAlternatives=3;
   rec.onresult=e=>{
     if(my!==recId)return;
     const res=Array.from(e.results);
-    heard=res.map(r=>r[0].transcript.trim()).join(" ");
+    const join=list=>MOBILE?mergeText(list):list.join(" ");
+    heard=join(res.map(r=>r[0].transcript.trim()));
     const a=[heard];
-    for(let k=1;k<3;k++)a.push(res.map(r=>(r[k]||r[0]).transcript.trim()).join(" "));
+    for(let k=1;k<3;k++)a.push(join(res.map(r=>(r[k]||r[0]).transcript.trim())));
     alts=a;showHeard();
   };
   rec.onerror=e=>{
     if(my!==recId)return;
     const msg={"not-allowed":"Micro đang bị chặn. Bố mẹ bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép.",
       "no-speech":"Máy chưa nghe thấy. Con nói to hơn nhé.","audio-capture":"Không tìm thấy micro.",
-      "network":"Cần có mạng để nhận giọng nói.","service-not-allowed":"Trình duyệt không cho nhận giọng nói."}[e.error];
+      "network":"Cần có mạng để nhận giọng nói.","service-not-allowed":IOS?"Bố mẹ bật Siri và Đọc chính tả trong Cài đặt, rồi mở bằng Safari.":"Trình duyệt không cho nhận giọng nói."}[e.error];
     if(msg)$("hint").textContent=msg;
     if(["not-allowed","audio-capture","network","service-not-allowed"].includes(e.error)){turn.noMic=true;renderSugs()}
   };
@@ -664,6 +718,11 @@ function submit(){
 }
 
 /* ---- Đăng nhập ---- */
+// iPhone chỉ cho phát tiếng nếu được "mở khóa" ngay trong một lần chạm
+let unlocked=false;
+function unlockVoice(){if(unlocked||!IOS||!synth)return;unlocked=true;const u=new SpeechSynthesisUtterance(" ");u.volume=0;synth.speak(u)}
+document.addEventListener("touchend",unlockVoice);
+document.addEventListener("click",unlockVoice);
 function enter(u){
   user=u;load();session++;
   $("login").classList.add("hidden");$("app").classList.remove("hidden");
@@ -674,11 +733,20 @@ function enter(u){
   const q=next();
   say(hi[0]+" "+q);
 }
-function checkPin(){
+async function hashPin(p){
+  const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("thaitan-tienganh:"+p));
+  return Array.from(new Uint8Array(d),b=>b.toString(16).padStart(2,"0")).join("");
+}
+let wrong=0, lockUntil=0;
+async function checkPin(){
   const p=$("pin").value;
   if(p.length<4)return;
   $("pin").value="";
-  if(USERS[p]){$("err").textContent="";enter(USERS[p])}else $("err").textContent="Sai mật khẩu, con thử lại nhé!";
+  if(Date.now()<lockUntil){$("err").textContent="Sai nhiều lần quá. Đợi một chút rồi thử lại nhé!";return}
+  const u=USERS[await hashPin(p)];
+  if(u){wrong=0;$("err").textContent="";enter(u);return}
+  if(++wrong>=5){wrong=0;lockUntil=Date.now()+30000}
+  $("err").textContent="Sai mật khẩu, con thử lại nhé!";
 }
 [1,2,3,4,5,6,7,8,9,"⌫",0].forEach(k=>{
   const b=el("button",null,String(k));b.type="button";
