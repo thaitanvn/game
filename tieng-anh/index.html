@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>English Adventure</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#e8f4ff;color:#1d2b45}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;padding:10px 18px;font-weight:700}
+button:disabled{opacity:.4;cursor:default}
+.hidden{display:none!important}
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.card{background:#fff;border-radius:28px;padding:32px;text-align:center;box-shadow:0 10px 30px #0002;width:min(380px,100%)}
+.card h1{margin:4px 0}
+#pin{font-size:32px;letter-spacing:16px;text-align:center;width:220px;border:3px solid #9cc7f5;border-radius:16px;padding:8px}
+.pad{display:grid;grid-template-columns:repeat(3,72px);gap:10px;justify-content:center;margin-top:16px}
+.pad button{font-size:24px;background:#eef5ff;height:60px}
+#err{color:#c0392b;min-height:24px}
+#app{height:100vh;display:flex;flex-direction:column;max-width:900px;margin:auto}
+header{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#1f5fbf;color:#fff}
+header b{flex:1}
+header button,header select{background:#ffffff26;color:#fff;border:0;border-radius:10px;padding:6px 10px;font:inherit}
+header option{color:#000}
+#chat{flex:1;overflow-y:auto;padding:14px;min-height:120px}
+.msg{display:flex;gap:8px;margin:10px 0}
+.msg .b{background:#fff;border-radius:18px;padding:10px 14px;max-width:80%;box-shadow:0 2px 6px #0001}
+.msg .en{font-size:21px;font-weight:600}
+.msg .vi{color:#687a99;font-size:15px;font-style:italic}
+.msg .av{font-size:34px}
+.msg.me{justify-content:flex-end}
+.msg.me .b{background:#d9f7d0}
+.replay{background:none;padding:0 4px;font-size:18px}
+.sys{text-align:center;margin:14px;font-weight:700;color:#8a5a00;background:#fff3c4;border-radius:14px;padding:8px}
+#dock{background:#fff;border-top:3px solid #cfe3fb;padding:8px 14px;max-height:62vh;overflow-y:auto;flex-shrink:0}
+.sug{display:flex;gap:10px;align-items:center;border:2px solid #cfe3fb;border-radius:14px;padding:6px 10px;margin-bottom:6px}
+.sug div{flex:1}
+.sug .en{font-size:19px;font-weight:600}
+.sug .vi{font-size:14px;color:#687a99}
+.sug button{background:#eef5ff;padding:6px 10px}
+#heard{min-height:44px;border:2px dashed #9cc7f5;border-radius:12px;padding:8px 12px;font-size:20px;margin:8px 0}
+#hint{min-height:20px;color:#b45309;font-weight:600;font-size:15px}
+.acts{display:flex;gap:10px;justify-content:center}
+.acts button{font-size:20px;min-width:130px}
+#mic{background:#ff6b57;color:#fff}
+#mic.on{animation:p 1s infinite}
+@keyframes p{50%{box-shadow:0 0 0 10px #ff6b5755}}
+#clear{background:#e5e9f2}
+#send{background:#22a06b;color:#fff}
+@media (max-height:800px){
+header{padding:6px 14px}.msg{margin:6px 0}.msg .en{font-size:19px}.msg .b{padding:7px 12px}
+.msg .vi{display:inline}.replay{font-size:15px}
+.sug{margin-bottom:4px;padding:3px 10px}.sug .en{font-size:17px}.sug .vi{font-size:13px}.sug button{padding:4px 10px}
+#heard{min-height:36px;font-size:17px;margin:4px 0;padding:5px 10px}#hint{min-height:0}
+.acts button{font-size:17px;padding:7px 14px}
+}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <form class="card" id="form">
+    <div style="font-size:60px">🗺️</div>
+    <h1>English Adventure</h1>
+    <p>Nhập mật khẩu của con</p>
+    <input id="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Mật khẩu">
+    <div class="pad" id="pad"></div>
+    <p id="err"></p>
+  </form>
+</div>
+
+<div id="app" class="hidden">
+  <header>
+    <b id="who"></b>
+    <span id="score"></span>
+    <select id="speed" aria-label="Tốc độ đọc"><option value="0.7">🐢 Chậm</option><option value="0.9">🙂 Vừa</option><option value="1">🐇 Nhanh</option></select>
+    <button id="subs">Phụ đề: Bật</button>
+    <button id="out">Thoát</button>
+  </header>
+  <main id="chat"></main>
+  <section id="dock">
+    <div id="sugs"></div>
+    <div id="heard"></div>
+    <div id="hint"></div>
+    <div class="acts">
+      <button id="mic">🎤 Nói</button>
+      <button id="clear">🗑️ Xóa</button>
+      <button id="send">📨 Gửi</button>
+    </div>
+  </section>
+</div>
+
+<script>
+/* ========== CÀI ĐẶT ========== */
+const USERS = {
+  "1111": {id:"k2020", level:1, name:"Bé 2020"},
+  "2222": {id:"k2017", level:2, name:"Bé 2017"}
+};
+
+/* Từ thay đổi ngẫu nhiên mỗi tập truyện: [tiếng Anh, tiếng Việt] */
+const POOL = {
+  pet:[["fox","cáo"],["panda","gấu trúc"],["bunny","thỏ"],["puppy","cún con"],["kitten","mèo con"]],
+  color:[["red","đỏ"],["blue","xanh dương"],["yellow","vàng"],["green","xanh lá"],["pink","hồng"],["purple","tím"]],
+  food:[["cake","bánh ngọt"],["banana","chuối"],["sandwich","bánh mì kẹp"],["cookie","bánh quy"],["mango","xoài"]],
+  num:[["three","ba"],["four","bốn"],["five","năm"],["six","sáu"],["seven","bảy"]]
+};
+
+/* ========== TRUYỆN ==========
+   Một lượt: [câu máy (Anh), (Việt), [3 gợi ý]]
+   Một gợi ý: [bé nói (Anh), (Việt), máy đáp (Anh), (Việt)]
+   Một tập: {icon,title, intro, fork, paths:[theo 3 lựa chọn của fork], end}
+   Muốn thêm truyện: chép một tập, sửa chữ, giữ nguyên cấu trúc. */
+const STORIES = {
+1:[
+{icon:"🗺️",title:"The Treasure Map",
+intro:["Hello! I am Pip the robot. Look! A treasure map! Do you want to go?","Xin chào! Mình là rô-bốt Pip. Nhìn kìa! Bản đồ kho báu! Bạn muốn đi không?",[
+ ["Yes, I do.","Có, mình muốn.","Great! Let's go!","Tuyệt! Đi thôi!"],
+ ["Yes, let's go!","Ừ, đi thôi!","Hooray! I am so happy!","Hoan hô! Mình vui quá!"],
+ ["Wait, I need my bag.","Đợi đã, mình cần cái túi.","Good idea. Take your bag.","Ý hay. Mang túi theo nhé."]]],
+fork:["Where do we go?","Mình đi đâu đây?",[
+ ["Go to the forest.","Đi vào rừng.","OK! To the forest!","Được! Vào rừng nào!"],
+ ["Go to the river.","Đi ra sông.","OK! To the river!","Được! Ra sông nào!"],
+ ["Go to the mountain.","Đi lên núi.","OK! Up we go!","Được! Leo lên nào!"]]],
+paths:[
+ ["We are in the forest. A little {pet} is here. What do you say?","Mình đang ở trong rừng. Có một bé {pet}. Bạn nói gì?",[
+  ["Hello, little {pet}!","Chào bé {pet}!","The {pet} waves and shows us the way.","Bé {pet} vẫy tay và chỉ đường."],
+  ["Are you OK?","Bạn ổn không?","Yes! The {pet} wants to come with us.","Ổn! Bé {pet} muốn đi cùng."],
+  ["Come with me.","Đi với mình nhé.","The {pet} jumps and follows you.","Bé {pet} nhảy lên và đi theo bạn."]]],
+ ["We are at the river. The water is cold. How do we cross?","Mình đang ở bờ sông. Nước lạnh lắm. Qua bằng cách nào?",[
+  ["We can swim.","Mình có thể bơi.","Splash! You swim very well.","Tõm! Bạn bơi giỏi lắm."],
+  ["Take the boat.","Đi thuyền đi.","Nice! The boat is {color}.","Hay quá! Con thuyền màu {color}."],
+  ["Jump on the rocks.","Nhảy qua các hòn đá.","Hop, hop, hop! We did it!","Nhảy, nhảy, nhảy! Qua rồi!"]]],
+ ["The mountain is very high. Are you tired?","Ngọn núi cao quá. Bạn mệt không?",[
+  ["No, I am not.","Không, mình không mệt.","Wow, you are strong!","Ồ, bạn khỏe thật!"],
+  ["Yes, a little.","Có, hơi mệt.","Let's drink some water.","Mình uống nước nhé."],
+  ["I am hungry.","Mình đói rồi.","Here is a {food} for you.","Cho bạn một cái {food} này."]]]],
+end:["Look! A {color} box! What is in the box?","Nhìn kìa! Một cái hộp màu {color}! Trong hộp có gì?",[
+ ["It is gold!","Là vàng!","Wow! Shiny gold!","Ồ! Vàng lấp lánh!"],
+ ["It is a toy.","Là đồ chơi.","Yay! A super toy!","Yê! Đồ chơi siêu xịn!"],
+ ["I see {num} books.","Mình thấy {num} quyển sách.","Great! We can read them.","Tuyệt! Mình cùng đọc nhé."]]]},
+
+{icon:"🐾",title:"Find the Mom",
+intro:["Oh no! A baby elephant is crying. What can you say?","Ôi! Một bé voi đang khóc. Bạn nói gì nào?",[
+ ["Don't cry.","Đừng khóc.","The baby elephant stops crying.","Bé voi nín khóc rồi."],
+ ["What is wrong?","Có chuyện gì thế?","I can't find my mom!","Em không tìm thấy mẹ!"],
+ ["I can help you.","Mình giúp bạn được.","Thank you! You are kind.","Cảm ơn! Bạn tốt quá."]]],
+fork:["How do we find the mom?","Làm sao tìm mẹ voi đây?",[
+ ["Look for footprints.","Tìm dấu chân.","Good! Look down.","Hay! Nhìn xuống đất nào."],
+ ["Ask the bird.","Hỏi bạn chim.","Good! Look up.","Hay! Nhìn lên trời nào."],
+ ["Call her loudly.","Gọi thật to.","Good! One, two, three!","Hay! Một, hai, ba!"]]],
+paths:[
+ ["I see big footprints. Are they big or small?","Mình thấy dấu chân to. Chúng to hay nhỏ?",[
+  ["They are big.","Chúng to.","Yes! Very big. Follow them!","Đúng! To lắm. Đi theo nào!"],
+  ["They are very big!","Chúng to lắm!","Yes! Mom is near.","Đúng! Mẹ ở gần rồi."],
+  ["Let's follow them.","Mình đi theo đi.","Walk, walk, walk!","Đi, đi, đi!"]]],
+ ["The bird is {color}. What do you ask?","Chú chim màu {color}. Bạn hỏi gì?",[
+  ["Where is his mom?","Mẹ bạn ấy đâu rồi?","She is by the lake!","Ở cạnh hồ đó!"],
+  ["Can you help us?","Bạn giúp tụi mình được không?","Yes! Follow me.","Được! Theo mình."],
+  ["Did you see an elephant?","Bạn có thấy con voi không?","Yes, near the big tree.","Có, gần cái cây to."]]],
+ ["Shout with me! What do you shout?","Hét cùng mình nào! Bạn hét gì?",[
+  ["Mom, where are you?","Mẹ ơi, mẹ ở đâu?","Listen! I hear a sound.","Nghe kìa! Có tiếng gì đó."],
+  ["We are here!","Chúng con ở đây!","Boom, boom! She is coming.","Thình thịch! Mẹ đang tới."],
+  ["Come here, please!","Đến đây đi ạ!","How polite! She hears you.","Lịch sự quá! Mẹ nghe thấy rồi."]]]],
+end:["Here is Mom Elephant! She says thank you. What do you say?","Mẹ voi đây rồi! Mẹ cảm ơn bạn. Bạn đáp gì?",[
+ ["You are welcome.","Không có gì ạ.","She gives you a big hug.","Mẹ voi ôm bạn thật chặt."],
+ ["I am happy.","Mình vui lắm.","We are happy too!","Chúng tớ cũng vui!"],
+ ["Goodbye, my friend.","Tạm biệt bạn nhé.","Bye bye! See you soon.","Bai bai! Hẹn gặp lại."]]]},
+
+{icon:"🐬",title:"Under the Sea",
+intro:["Let's go under the sea! Are you ready?","Mình lặn xuống biển nhé! Bạn sẵn sàng chưa?",[
+ ["Yes, I am ready.","Rồi, mình sẵn sàng.","Great! Put on your mask.","Tuyệt! Đeo kính lặn vào."],
+ ["I have my mask.","Mình có kính lặn rồi.","Perfect! Dive!","Chuẩn! Lặn thôi!"],
+ ["I can swim.","Mình biết bơi.","Super! Swim with me.","Giỏi! Bơi cùng mình."]]],
+fork:["Who do you want to meet?","Bạn muốn gặp ai?",[
+ ["I want to see a dolphin.","Mình muốn gặp cá heo.","Here comes the dolphin!","Cá heo tới rồi!"],
+ ["I want to see a turtle.","Mình muốn gặp rùa.","Here comes the turtle!","Rùa tới rồi!"],
+ ["I want to see an octopus.","Mình muốn gặp bạch tuộc.","Here comes the octopus!","Bạch tuộc tới rồi!"]]],
+paths:[
+ ["The dolphin can jump. What can you do?","Cá heo biết nhảy. Bạn biết làm gì?",[
+  ["I can jump too.","Mình cũng biết nhảy.","Jump with the dolphin! Wow!","Nhảy cùng cá heo! Ồ!"],
+  ["I can sing.","Mình biết hát.","The dolphin loves your song.","Cá heo thích bài hát của bạn."],
+  ["I can dance.","Mình biết múa.","Dance, dance! So funny!","Múa đi! Vui quá!"]]],
+ ["The turtle is very slow. How old is it?","Bạn rùa chậm lắm. Theo bạn rùa mấy tuổi?",[
+  ["It is ten.","Mười tuổi.","No, it is one hundred!","Không, một trăm tuổi!"],
+  ["It is very old.","Rùa già lắm.","Yes! One hundred years old.","Đúng! Một trăm tuổi."],
+  ["I don't know.","Mình không biết.","It is one hundred years old!","Rùa một trăm tuổi đó!"]]],
+ ["The octopus has many arms. Can you count with me?","Bạch tuộc nhiều tay lắm. Đếm cùng mình nhé?",[
+  ["Yes, one two three.","Được, một hai ba.","Four, five, six, seven, eight!","Bốn, năm, sáu, bảy, tám!"],
+  ["It has eight arms.","Nó có tám tay.","Correct! You are smart.","Đúng rồi! Bạn thông minh."],
+  ["Hello, Mister Octopus!","Chào ông Bạch Tuộc!","He shakes your hand eight times!","Ông bắt tay bạn tám lần!"]]]],
+end:["Look, a {color} shell! Do you like it?","Nhìn này, vỏ sò màu {color}! Bạn thích không?",[
+ ["Yes, I like it.","Có, mình thích.","It is for you.","Tặng bạn đó."],
+ ["It is beautiful.","Đẹp quá.","Yes, very beautiful.","Ừ, đẹp lắm."],
+ ["I like {color}.","Mình thích màu {color}.","Me too!","Mình cũng thế!"]]]},
+
+{icon:"🚀",title:"Rocket Trip",
+intro:["This is our rocket. What color is it?","Đây là tên lửa của mình. Nó màu gì?",[
+ ["It is {color}.","Nó màu {color}.","Yes! A cool {color} rocket.","Đúng! Tên lửa {color} thật ngầu."],
+ ["The rocket is {color}.","Tên lửa màu {color}.","You are right!","Bạn nói đúng!"],
+ ["I love this rocket!","Mình mê cái tên lửa này!","Me too! Get in.","Mình cũng vậy! Lên thôi."]]],
+fork:["Five, four, three, two, one! Where do we fly?","Năm, bốn, ba, hai, một! Bay đi đâu?",[
+ ["Fly to the moon.","Bay lên mặt trăng.","Whoosh! To the moon!","Vù! Lên mặt trăng!"],
+ ["Fly to the candy planet.","Bay đến hành tinh kẹo.","Whoosh! Yummy!","Vù! Ngon quá!"],
+ ["Fly to the robot planet.","Bay đến hành tinh rô-bốt.","Whoosh! Beep beep!","Vù! Bíp bíp!"]]],
+paths:[
+ ["We are on the moon. What do you see?","Mình ở trên mặt trăng rồi. Bạn thấy gì?",[
+  ["I see the stars.","Mình thấy các ngôi sao.","So many bright stars!","Nhiều sao sáng quá!"],
+  ["I see the Earth.","Mình thấy Trái Đất.","Our home is so blue.","Nhà mình xanh quá."],
+  ["I see a rabbit.","Mình thấy một chú thỏ.","A moon rabbit! Hello!","Thỏ ngọc kìa! Chào bạn!"]]],
+ ["The trees are candy! What do you want to eat?","Cây toàn là kẹo! Bạn muốn ăn gì?",[
+  ["I want a lollipop.","Mình muốn kẹo mút.","Here is a giant lollipop!","Kẹo mút khổng lồ đây!"],
+  ["I want ice cream.","Mình muốn kem.","Cold and sweet!","Mát và ngọt!"],
+  ["I want chocolate.","Mình muốn sô-cô-la.","A chocolate river! Wow!","Cả một dòng sông sô-cô-la!"]]],
+ ["A robot says hello. What is your answer?","Một rô-bốt chào bạn. Bạn đáp sao?",[
+  ["Hello, nice to meet you.","Chào, rất vui được gặp.","Beep! Nice to meet you too.","Bíp! Mình cũng rất vui."],
+  ["Can we be friends?","Mình làm bạn nhé?","Beep! Yes, friends!","Bíp! Ừ, bạn bè!"],
+  ["Let's play together.","Cùng chơi đi.","Beep! We play robot ball.","Bíp! Chơi bóng rô-bốt nào."]]]],
+end:["It is time to go home. How do you feel?","Đến giờ về nhà rồi. Bạn thấy thế nào?",[
+ ["I am happy.","Mình vui.","It was a great trip!","Chuyến đi tuyệt vời!"],
+ ["I am sleepy.","Mình buồn ngủ.","Rest in your seat.","Nghỉ trên ghế nhé."],
+ ["It was fun!","Vui thật đấy!","Yes, so much fun!","Ừ, vui cực!"]]]},
+
+{icon:"🦕",title:"Dinosaur Island",
+intro:["We are on Dinosaur Island. Are you scared?","Mình đến đảo khủng long rồi. Bạn sợ không?",[
+ ["No, I am brave.","Không, mình dũng cảm.","You are a real hero!","Bạn đúng là anh hùng!"],
+ ["A little bit.","Hơi hơi.","Don't worry. I am with you.","Đừng lo. Có mình đây."],
+ ["I like dinosaurs!","Mình thích khủng long!","Me too! Let's look.","Mình cũng thế! Xem nào."]]],
+fork:["What do you want to see?","Bạn muốn xem gì?",[
+ ["A big dinosaur.","Một con khủng long to.","Shhh! Walk slowly.","Suỵt! Đi nhẹ thôi."],
+ ["A dinosaur egg.","Một quả trứng khủng long.","Look in the grass.","Tìm trong bụi cỏ nhé."],
+ ["The dark cave.","Cái hang tối.","Turn on your light.","Bật đèn lên nào."]]],
+paths:[
+ ["He has a long neck. What does he eat?","Bạn ấy cổ dài. Bạn ấy ăn gì?",[
+  ["He eats leaves.","Bạn ấy ăn lá.","Yes! Lots of green leaves.","Đúng! Rất nhiều lá xanh."],
+  ["He eats fruit.","Bạn ấy ăn trái cây.","He takes a {food} from you!","Bạn ấy lấy {food} của bạn!"],
+  ["I don't know.","Mình không biết.","Look! He eats leaves.","Nhìn kìa! Bạn ấy ăn lá."]]],
+ ["Crack! The egg opens. What do you say?","Rắc! Trứng nở rồi. Bạn nói gì?",[
+  ["It is so cute!","Dễ thương quá!","The baby smiles at you.","Bé khủng long cười với bạn."],
+  ["Hello, baby!","Chào em bé!","Squeak! It says hello.","Chít! Em chào lại."],
+  ["What is your name?","Em tên gì?","My name is Dudu!","Em tên là Dudu!"]]],
+ ["I see {num} eyes in the dark. What are they?","Mình thấy {num} con mắt trong bóng tối. Là gì nhỉ?",[
+  ["They are bats.","Là dơi.","Yes! Little sleepy bats.","Đúng! Mấy chú dơi ngái ngủ."],
+  ["Who is there?","Ai đó?","It is only a little {pet}!","Chỉ là một bé {pet}!"],
+  ["Let's go out.","Mình ra ngoài đi.","OK. Out we go!","Được. Ra thôi!"]]]],
+end:["The sun is going down. What do you do now?","Mặt trời lặn rồi. Giờ bạn làm gì?",[
+ ["I go home.","Mình về nhà.","Get on the boat!","Lên thuyền nào!"],
+ ["I say goodbye.","Mình chào tạm biệt.","The dinosaurs wave goodbye.","Khủng long vẫy chào bạn."],
+ ["I take a photo.","Mình chụp ảnh.","Click! Great photo!","Tách! Ảnh đẹp lắm!"]]]},
+
+{icon:"🐲",title:"The Cold Dragon",
+intro:["Look, a snow castle! Is it hot or cold?","Nhìn kìa, lâu đài tuyết! Nóng hay lạnh?",[
+ ["It is cold.","Trời lạnh.","Brr! Very cold.","Brr! Lạnh lắm."],
+ ["It is very cold.","Trời rất lạnh.","Put on your coat.","Mặc áo ấm vào."],
+ ["I see snow.","Mình thấy tuyết.","White snow everywhere!","Tuyết trắng khắp nơi!"]]],
+fork:["A little dragon is cold. How can we help?","Một bé rồng đang lạnh. Giúp bằng cách nào?",[
+ ["Make hot soup.","Nấu súp nóng.","Good! Let's cook.","Hay! Nấu thôi."],
+ ["Give him a blanket.","Đưa bạn ấy cái chăn.","Good! Here is a blanket.","Hay! Chăn đây."],
+ ["Let's dance together.","Cùng nhảy đi.","Good! Music, please!","Hay! Bật nhạc nào!"]]],
+paths:[
+ ["What do we put in the soup?","Mình bỏ gì vào súp?",[
+  ["Put in carrots.","Bỏ cà rốt.","Chop, chop! Yummy.","Cắt, cắt! Ngon quá."],
+  ["Put in potatoes.","Bỏ khoai tây.","Splash! Good potatoes.","Tõm! Khoai ngon."],
+  ["Put in a {food}.","Bỏ {food} vào.","A {food} soup? So funny!","Súp {food}? Buồn cười quá!"]]],
+ ["The blanket is {color}. What do you tell him?","Cái chăn màu {color}. Bạn nói gì với rồng?",[
+  ["This is for you.","Cái này cho bạn.","He says thank you.","Rồng cảm ơn bạn."],
+  ["Are you warm now?","Bạn ấm chưa?","Yes, I am warm now.","Rồi, mình ấm rồi."],
+  ["Sleep well.","Ngủ ngon nhé.","He closes his eyes.","Rồng nhắm mắt lại."]]],
+ ["The music starts! Can you dance?","Nhạc nổi lên! Bạn nhảy được không?",[
+  ["Yes, I can.","Được chứ.","Wow, great dancing!","Ồ, nhảy đẹp quá!"],
+  ["Look at me!","Nhìn mình này!","The dragon copies you.","Rồng nhảy theo bạn."],
+  ["Dance with me.","Nhảy với mình.","One, two, turn around!","Một, hai, xoay vòng!"]]]],
+end:["The dragon is happy. He can make fire! What do you say?","Rồng vui rồi. Bạn ấy phun được lửa! Bạn nói gì?",[
+ ["That is amazing!","Tuyệt vời!","The castle is warm now.","Lâu đài ấm lên rồi."],
+ ["Good job, dragon!","Giỏi lắm rồng ơi!","He is very proud.","Rồng tự hào lắm."],
+ ["Be careful!","Cẩn thận nhé!","OK! Only a small fire.","Được! Lửa nhỏ thôi."]]]}
+],
+
+2:[
+{icon:"🗺️",title:"The Treasure Map",
+intro:["Good morning, explorer! I am Pip. I found an old map in my grandpa's box. Would you like to join me?","Chào nhà thám hiểm! Mình là Pip. Mình tìm thấy bản đồ cũ trong hộp của ông. Bạn muốn đi cùng không?",[
+ ["Yes, I would love to join you.","Có, mình rất muốn đi cùng.","Fantastic! You are my partner now.","Tuyệt! Giờ bạn là cộng sự của mình."],
+ ["Sure, but what is on the map?","Được, nhưng trên bản đồ có gì?","There is a forest, a river and a mountain.","Có rừng, sông và núi."],
+ ["Of course! Let me get my backpack.","Tất nhiên! Để mình lấy ba lô.","Good thinking. We may need it.","Nghĩ hay đấy. Có thể mình sẽ cần."]]],
+fork:["There are three ways to the treasure. Which way should we take?","Có ba đường đến kho báu. Mình nên đi đường nào?",[
+ ["We should walk through the forest.","Mình nên đi xuyên rừng.","Alright. Stay close to me.","Được. Đi sát mình nhé."],
+ ["I think the river is faster.","Mình nghĩ đi sông nhanh hơn.","Smart choice. Let's find a way.","Chọn khôn đấy. Tìm cách nào."],
+ ["Let's climb the mountain first.","Mình leo núi trước đi.","Brave choice! Up we go.","Dũng cảm đấy! Leo thôi."]]],
+paths:[
+ ["In the forest, a {pet} is stuck under a branch. What should we do?","Trong rừng, một bé {pet} bị kẹt dưới cành cây. Mình nên làm gì?",[
+  ["We should help it right now.","Mình nên giúp ngay.","You lift the branch. The {pet} is free and follows us.","Bạn nhấc cành lên. Bé {pet} thoát ra và đi theo."],
+  ["I will lift the branch carefully.","Mình sẽ nhấc cành thật cẩn thận.","Well done! The {pet} licks your hand.","Giỏi lắm! Bé {pet} liếm tay bạn."],
+  ["Don't worry, we are here to help.","Đừng lo, tụi mình đến giúp đây.","Your kind words calm the {pet} down.","Lời nói dịu dàng làm bé {pet} bình tĩnh lại."]]],
+ ["The river is wide and deep. How can we get to the other side?","Sông rộng và sâu. Làm sao qua bờ bên kia?",[
+  ["We can build a raft with wood.","Mình đóng bè gỗ được mà.","Great! Our raft floats very well.","Hay! Bè nổi tốt lắm."],
+  ["Maybe there is a bridge nearby.","Chắc gần đây có cầu.","You are right. I can see a {color} bridge.","Đúng rồi. Có cây cầu màu {color}."],
+  ["Let's ask the fisherman for help.","Nhờ bác đánh cá giúp đi.","He smiles and takes us on his boat.","Bác cười và chở mình qua."]]],
+ ["It is getting windy on the mountain. How are you feeling?","Trên núi nổi gió rồi. Bạn thấy sao?",[
+  ["I am tired but I can keep going.","Mình mệt nhưng vẫn đi tiếp được.","I like your spirit!","Mình thích tinh thần của bạn!"],
+  ["I am a bit cold. I need my jacket.","Mình hơi lạnh. Cần áo khoác.","Put it on. Safety comes first.","Mặc vào đi. An toàn là trên hết."],
+  ["I feel great because the view is amazing.","Mình thấy tuyệt vì cảnh đẹp quá.","Yes! We can see the whole village.","Ừ! Thấy được cả ngôi làng."]]]],
+end:["We found a {color} chest! There are {num} things inside. What do you hope to find?","Thấy rương màu {color} rồi! Trong có {num} món. Bạn mong tìm thấy gì?",[
+ ["I hope there is a magic compass.","Mình mong có la bàn thần.","There it is! It points to our next adventure.","Đây rồi! Nó chỉ tới cuộc phiêu lưu tiếp theo."],
+ ["I want to find an old book of stories.","Mình muốn tìm sách truyện cổ.","Wow! The pictures in it can move.","Ồ! Tranh trong sách cử động được."],
+ ["I hope we can share the treasure with friends.","Mình mong chia kho báu với bạn bè.","That is very generous of you.","Bạn hào phóng thật."]]]},
+
+{icon:"🐾",title:"Find the Mom",
+intro:["Listen! I can hear someone crying behind the trees. It is a baby elephant. What will you say to him?","Nghe này! Có ai khóc sau hàng cây. Là một chú voi con. Bạn sẽ nói gì?",[
+ ["Hello. Why are you crying?","Chào em. Sao em khóc?","I was chasing a butterfly and lost my mom.","Em đuổi bướm rồi lạc mẹ."],
+ ["Don't be sad. We will help you.","Đừng buồn. Tụi anh sẽ giúp.","Really? Thank you so much!","Thật ạ? Em cảm ơn nhiều!"],
+ ["Where did you last see your mom?","Lần cuối em thấy mẹ ở đâu?","She was drinking water near a big rock.","Mẹ uống nước gần tảng đá to."]]],
+fork:["What is your plan to find his mother?","Kế hoạch tìm voi mẹ của bạn là gì?",[
+ ["We should follow the footprints.","Mình nên lần theo dấu chân.","Good detective work!","Thám tử giỏi đấy!"],
+ ["Let's ask the animals in the forest.","Đi hỏi các con vật trong rừng.","Great idea. Someone must have seen her.","Ý hay. Chắc có ai đã thấy."],
+ ["I will climb a tree and look around.","Mình sẽ trèo cây quan sát.","Be careful, and hold on tight.","Cẩn thận, bám chắc nhé."]]],
+paths:[
+ ["The footprints go in two directions. Which ones should we follow?","Dấu chân đi hai hướng. Nên theo dấu nào?",[
+  ["We should follow the bigger ones.","Nên theo dấu to hơn.","Exactly. Mothers are bigger than babies.","Chính xác. Mẹ to hơn con."],
+  ["I think we should go left.","Mình nghĩ nên rẽ trái.","Left it is. I can hear water.","Rẽ trái nhé. Mình nghe tiếng nước."],
+  ["Let's look more carefully first.","Mình xem kỹ hơn đã.","Smart! The fresh ones go to the lake.","Thông minh! Dấu mới đi ra hồ."]]],
+ ["A wise {color} parrot is sitting on a branch. What do you ask her?","Một cô vẹt {color} thông thái đậu trên cành. Bạn hỏi gì?",[
+  ["Excuse me, have you seen a big elephant?","Xin lỗi, cô có thấy voi lớn không?","Yes, she walked to the lake an hour ago.","Có, cô ấy ra hồ một tiếng trước."],
+  ["Could you please show us the way?","Cô chỉ đường giúp được không ạ?","Since you ask so nicely, follow me!","Lịch sự thế thì đi theo ta!"],
+  ["Can you fly up and find his mom?","Cô bay lên tìm mẹ bạn ấy được không?","Of course. I can see her by the lake.","Được. Ta thấy mẹ voi bên hồ."]]],
+ ["You are at the top of the tree. What can you see from here?","Bạn lên ngọn cây rồi. Thấy gì nào?",[
+  ["I can see a lake with many animals.","Mình thấy hồ có nhiều con vật.","One of them is very big and grey!","Có một con to lắm, màu xám!"],
+  ["There is something grey near the river.","Có gì màu xám gần sông.","That must be her. Let's hurry!","Chắc là voi mẹ. Nhanh lên!"],
+  ["I can only see leaves and birds.","Mình chỉ thấy lá và chim.","Look to the right. There she is!","Nhìn sang phải. Kia rồi!"]]]],
+end:["The mother elephant is so happy! She asks how you found her baby. What do you tell her?","Voi mẹ vui lắm! Cô hỏi bạn tìm thấy bé thế nào. Bạn kể sao?",[
+ ["I heard him crying behind the trees.","Cháu nghe bé khóc sau hàng cây.","You have very good ears. Thank you!","Tai cháu thính thật. Cảm ơn cháu!"],
+ ["We worked together and never gave up.","Tụi cháu cùng làm và không bỏ cuộc.","What a wonderful team you are!","Các cháu đúng là đội tuyệt vời!"],
+ ["He was brave and helped us a lot.","Bé dũng cảm và giúp nhiều lắm.","The baby elephant looks very proud.","Voi con trông tự hào lắm."]]]},
+
+{icon:"🐬",title:"Under the Sea",
+intro:["Today we are taking a yellow submarine to the bottom of the sea. What do you think we will see?","Hôm nay mình đi tàu ngầm vàng xuống đáy biển. Bạn nghĩ sẽ thấy gì?",[
+ ["I think we will see colorful fish.","Mình nghĩ sẽ thấy cá nhiều màu.","I hope so! Hundreds of them.","Mong là vậy! Hàng trăm con."],
+ ["Maybe we will find an old ship.","Có thể sẽ gặp con tàu cổ.","That would be exciting!","Thế thì thích lắm!"],
+ ["I want to see a huge whale.","Mình muốn thấy cá voi khổng lồ.","Keep your eyes on the window.","Nhớ nhìn cửa sổ nhé."]]],
+fork:["A sea creature is waving at us. Who do you want to follow?","Có bạn sinh vật biển đang vẫy. Bạn muốn đi theo ai?",[
+ ["Let's follow the playful dolphin.","Theo bạn cá heo tinh nghịch.","Hold on! Dolphins swim very fast.","Bám chắc! Cá heo bơi nhanh lắm."],
+ ["I would like to visit the old turtle.","Mình muốn thăm cụ rùa.","Good choice. She knows many secrets.","Chọn hay. Cụ biết nhiều bí mật."],
+ ["The octopus looks interesting.","Bạn bạch tuộc trông thú vị.","He is inviting us to his home.","Bạn ấy mời mình về nhà."]]],
+paths:[
+ ["The dolphin lost his ball in the seaweed. Can you help him find it?","Cá heo lạc bóng trong rong biển. Bạn tìm giúp được không?",[
+  ["Sure, I will look behind the rocks.","Được, mình tìm sau đá.","You found it! He does a happy flip.","Thấy rồi! Cá heo lộn một vòng."],
+  ["What color is your ball?","Bóng bạn màu gì?","It is {color}. Oh, I can see it now!","Màu {color}. À, thấy rồi!"],
+  ["Let's search for it together.","Mình cùng tìm đi.","Teamwork! The ball was under a shell.","Đồng đội! Bóng nằm dưới vỏ sò."]]],
+ ["The turtle is one hundred years old. What would you like to ask her?","Cụ rùa một trăm tuổi. Bạn muốn hỏi cụ gì?",[
+  ["What was the sea like long ago?","Ngày xưa biển thế nào ạ?","It was very clean and full of life.","Sạch lắm và đầy sự sống."],
+  ["How can we keep the ocean clean?","Làm sao giữ biển sạch ạ?","Never throw plastic into the water.","Đừng bao giờ vứt nhựa xuống nước."],
+  ["What is your favorite food?","Cụ thích ăn gì nhất?","I love fresh sea grass.","Ta mê cỏ biển tươi."]]],
+ ["The octopus is cooking lunch with eight arms. What can you do to help?","Bạch tuộc dùng tám tay nấu trưa. Bạn giúp gì được?",[
+  ["I can set the table for you.","Mình dọn bàn cho.","Perfect. We need {num} plates.","Chuẩn. Cần {num} cái đĩa."],
+  ["I will wash the vegetables.","Mình rửa rau nhé.","Washing under the sea is very easy!","Rửa dưới biển dễ ợt!"],
+  ["May I stir the soup?","Cho mình khuấy súp được không?","Yes, but stir it slowly.","Được, khuấy từ từ thôi."]]]],
+end:["It is time to go back up. What was the best part of our trip?","Đến lúc nổi lên rồi. Phần thích nhất chuyến đi là gì?",[
+ ["The best part was meeting new friends.","Thích nhất là gặp bạn mới.","Friends make every trip better.","Có bạn thì chuyến nào cũng vui."],
+ ["I liked swimming with the animals.","Mình thích bơi cùng các con vật.","They enjoyed it too.","Chúng cũng thích lắm."],
+ ["Everything was amazing to me.","Cái gì mình cũng thấy tuyệt.","What a happy explorer you are!","Nhà thám hiểm vui tính quá!"]]]},
+
+{icon:"🚀",title:"Rocket Trip",
+intro:["Captain, our rocket is ready. What should we take with us into space?","Thuyền trưởng, tên lửa sẵn sàng. Mình nên mang gì lên vũ trụ?",[
+ ["We need lots of water and food.","Mình cần nhiều nước và đồ ăn.","Loaded! I also packed a {food}.","Đã chất lên! Mình còn mang {food}."],
+ ["Don't forget our space suits.","Đừng quên đồ phi hành.","Good catch! That is very important.","May quá! Cái đó rất quan trọng."],
+ ["I will bring my camera.","Mình sẽ mang máy ảnh.","Great. We will take amazing photos.","Hay. Mình sẽ chụp ảnh đẹp."]]],
+fork:["Three, two, one, lift off! Where would you like to fly first?","Ba, hai, một, phóng! Bạn muốn bay đến đâu trước?",[
+ ["I would like to land on the moon.","Mình muốn đáp xuống mặt trăng.","Setting course for the moon.","Đặt hướng tới mặt trăng."],
+ ["Let's explore the planet Mars.","Khám phá sao Hỏa đi.","Mars, the red planet. Here we come!","Sao Hỏa, hành tinh đỏ. Tới đây!"],
+ ["I want to visit a space station.","Mình muốn thăm trạm vũ trụ.","The astronauts will be glad to see us.","Các phi hành gia sẽ vui lắm."]]],
+paths:[
+ ["You are walking on the moon. How does it feel?","Bạn đang đi trên mặt trăng. Cảm giác sao?",[
+  ["I feel very light and I can jump high.","Mình thấy nhẹ và nhảy được cao.","That is because gravity is weaker here.","Vì ở đây trọng lực yếu hơn."],
+  ["It is quiet and a little strange.","Yên ắng và hơi lạ.","There is no air, so there is no sound.","Không có không khí nên không có âm thanh."],
+  ["It is wonderful to see the Earth.","Ngắm Trái Đất thật tuyệt.","Our planet looks like a blue marble.","Hành tinh mình như viên bi xanh."]]],
+ ["Our robot found something under a red rock. What do you think it is?","Rô-bốt thấy gì đó dưới hòn đá đỏ. Bạn nghĩ là gì?",[
+  ["I think it might be some ice.","Mình nghĩ có thể là băng.","Yes! Scientists look for ice on Mars.","Đúng! Các nhà khoa học tìm băng trên sao Hỏa."],
+  ["Maybe it is a tiny alien.","Biết đâu là người ngoài hành tinh tí hon.","It is {color} and it is waving at us!","Nó màu {color} và đang vẫy mình!"],
+  ["Let me check it with my camera.","Để mình soi bằng máy ảnh.","Click! It is a shiny crystal.","Tách! Là viên pha lê lấp lánh."]]],
+ ["An astronaut asks, what do you want to be when you grow up?","Một phi hành gia hỏi: lớn lên bạn muốn làm gì?",[
+  ["I want to be an astronaut like you.","Cháu muốn làm phi hành gia như chú.","Then study hard and stay healthy.","Vậy học chăm và giữ sức khỏe nhé."],
+  ["I would like to be a scientist.","Cháu muốn làm nhà khoa học.","Science helps us discover new things.","Khoa học giúp ta khám phá điều mới."],
+  ["I am not sure yet, but I love learning.","Cháu chưa chắc, nhưng cháu thích học.","That is the best way to start.","Thế là khởi đầu tốt nhất."]]]],
+end:["Mission complete! What will you tell your family about this trip?","Hoàn thành nhiệm vụ! Bạn sẽ kể gì cho gia đình?",[
+ ["I will tell them that space is beautiful.","Mình sẽ kể vũ trụ rất đẹp.","They will want to come next time.","Lần sau cả nhà sẽ đòi đi."],
+ ["I will show them all the photos.","Mình sẽ cho xem hết ảnh.","What a great photo album!","Cuốn album tuyệt quá!"],
+ ["I will say I was not scared at all.","Mình sẽ bảo mình chẳng sợ gì.","You were very brave, Captain.","Thuyền trưởng dũng cảm lắm."]]]},
+
+{icon:"🦕",title:"Dinosaur Island",
+intro:["Our time machine took us back millions of years. Look at those giant plants! What do you want to do first?","Cỗ máy thời gian đưa mình về hàng triệu năm trước. Cây to quá! Bạn muốn làm gì trước?",[
+ ["I want to look for dinosaurs.","Mình muốn đi tìm khủng long.","Let's go, but walk quietly.","Đi nào, nhưng nhẹ chân."],
+ ["We should find a safe place first.","Mình nên tìm chỗ an toàn trước.","Very wise. This big rock is perfect.","Khôn ngoan. Tảng đá này ổn đấy."],
+ ["Let me draw a map of the island.","Để mình vẽ bản đồ đảo.","Good idea. We won't get lost.","Ý hay. Khỏi bị lạc."]]],
+fork:["The ground is shaking! What do you think we should do?","Mặt đất rung! Theo bạn mình nên làm gì?",[
+ ["Let's hide and watch quietly.","Trốn và lặng lẽ quan sát.","Shhh. Here it comes.","Suỵt. Nó tới rồi."],
+ ["We should run to the river.","Mình nên chạy ra sông.","Run! Follow me!","Chạy! Theo mình!"],
+ ["I will climb up and check.","Mình sẽ trèo lên xem.","Take the binoculars with you.","Cầm ống nhòm theo nhé."]]],
+paths:[
+ ["It is a dinosaur with a very long neck. Can you describe it?","Là khủng long cổ rất dài. Bạn tả nó được không?",[
+  ["It is taller than a house.","Nó cao hơn cái nhà.","And it is eating from the tree tops.","Và đang ăn ngọn cây."],
+  ["It has a long tail and small head.","Nó đuôi dài, đầu nhỏ.","You describe it very well.","Bạn tả hay lắm."],
+  ["It looks gentle and friendly.","Trông nó hiền và thân thiện.","It lowers its head to say hello.","Nó cúi đầu chào bạn."]]],
+ ["By the river there is a nest with {num} eggs. One egg is cracking. What happens next?","Bờ sông có ổ {num} quả trứng. Một quả đang nứt. Chuyện gì tiếp theo?",[
+  ["A baby dinosaur is coming out.","Một bé khủng long chui ra.","It sneezes and looks at you!","Bé hắt xì rồi nhìn bạn!"],
+  ["We should not touch the nest.","Mình không nên chạm vào tổ.","Right. Its mother would be worried.","Đúng. Mẹ nó sẽ lo."],
+  ["I will take a picture from far away.","Mình chụp ảnh từ xa.","Click! That is a very rare photo.","Tách! Ảnh hiếm lắm."]]],
+ ["From up high you see a volcano with smoke. What is your advice?","Từ trên cao bạn thấy núi lửa bốc khói. Bạn khuyên gì?",[
+  ["We must leave before it erupts.","Phải đi trước khi nó phun.","Agreed. Safety first!","Đồng ý. An toàn trước!"],
+  ["Let's warn the dinosaurs.","Báo cho khủng long biết đi.","You shout and they all move away.","Bạn hét lên và cả đàn rời đi."],
+  ["Stay calm and follow the river.","Bình tĩnh đi theo dòng sông.","Good leader. Everyone follows you.","Thủ lĩnh giỏi. Ai cũng theo bạn."]]]],
+end:["The time machine is ready. Would you like to live here or go home? Why?","Cỗ máy sẵn sàng. Bạn muốn ở lại hay về? Vì sao?",[
+ ["I want to go home because I miss my family.","Mình muốn về vì nhớ gia đình.","Home is always the best place.","Nhà luôn là nơi tuyệt nhất."],
+ ["I would stay because dinosaurs are cool.","Mình muốn ở lại vì khủng long ngầu.","Just one more hour, then we go!","Thêm một tiếng thôi rồi về!"],
+ ["I will go home but come back one day.","Mình về nhưng sẽ quay lại.","It is a promise. See you, dinosaurs!","Hứa nhé. Tạm biệt khủng long!"]]]},
+
+{icon:"🐲",title:"The Cold Dragon",
+intro:["We are at the gate of an ice castle. A guard asks, who are you and why are you here?","Mình ở cổng lâu đài băng. Lính gác hỏi: ai đó, đến làm gì?",[
+ ["We are travelers and we need a rest.","Tụi cháu là lữ khách, cần nghỉ chân.","Come in and warm yourselves.","Mời vào sưởi ấm."],
+ ["We heard that someone needs help.","Tụi cháu nghe có người cần giúp.","Yes! Our little dragon is sick.","Đúng! Rồng nhỏ của chúng ta bị ốm."],
+ ["My name is Explorer and this is Pip.","Cháu là Nhà Thám Hiểm, đây là Pip.","Welcome! I have heard about you.","Chào mừng! Ta nghe danh rồi."]]],
+fork:["The dragon has a cold and cannot make fire. What is the best medicine?","Rồng cảm lạnh, không phun được lửa. Thuốc nào tốt nhất?",[
+ ["He needs a bowl of hot soup.","Bạn ấy cần bát súp nóng.","To the kitchen!","Vào bếp thôi!"],
+ ["He should rest and keep warm.","Bạn ấy nên nghỉ và giữ ấm.","Let's make him a cosy bed.","Làm cho bạn ấy cái giường ấm."],
+ ["Maybe a funny story will cheer him up.","Một chuyện cười có khi làm bạn ấy vui.","Laughing is good medicine!","Cười là liều thuốc tốt!"]]],
+paths:[
+ ["We are in the kitchen. How should we make the soup?","Mình vào bếp rồi. Nấu súp thế nào?",[
+  ["First, we wash the vegetables.","Đầu tiên mình rửa rau.","Then we cut them into small pieces.","Rồi cắt thành miếng nhỏ."],
+  ["Let's boil some water first.","Đun nước trước đi.","The pot is bubbling already.","Nồi sôi ùng ục rồi."],
+  ["I will add carrots and a little salt.","Mình thêm cà rốt và chút muối.","It smells delicious!","Thơm quá!"]]],
+ ["The dragon is shivering in bed. What will you say to make him feel better?","Rồng run trên giường. Bạn nói gì cho bạn ấy đỡ hơn?",[
+  ["Don't worry, you will get better soon.","Đừng lo, bạn sẽ sớm khỏe.","He gives you a small smile.","Bạn ấy mỉm cười."],
+  ["I brought you a warm {color} blanket.","Mình mang chăn ấm màu {color}.","He wraps himself up happily.","Bạn ấy quấn chăn thích thú."],
+  ["I will stay here with you tonight.","Tối nay mình ở đây với bạn.","A true friend never leaves.","Bạn thật sự không bỏ đi."]]],
+ ["The dragon is waiting for your story. How does it begin?","Rồng đang chờ chuyện. Bạn mở đầu thế nào?",[
+  ["Once upon a time, there was a tiny {pet}.","Ngày xửa ngày xưa có một bé {pet}.","A tiny {pet}? Tell me more!","Bé {pet} à? Kể tiếp đi!"],
+  ["Yesterday, I saw a cat wearing shoes.","Hôm qua mình thấy mèo đi giày.","The dragon laughs so loudly!","Rồng cười vang!"],
+  ["Long ago, a king was afraid of butterflies.","Xưa có ông vua sợ bướm.","A scared king? That is silly!","Vua mà sợ bướm? Ngộ quá!"]]]],
+end:["Whoosh! The dragon can breathe fire again. The king offers you a gift. What will you choose?","Vù! Rồng phun lửa được rồi. Nhà vua tặng quà. Bạn chọn gì?",[
+ ["I would like a ride on the dragon.","Cháu muốn được cưỡi rồng.","Hold on tight. We are flying!","Bám chắc. Bay nào!"],
+ ["I don't need a gift. I am happy to help.","Cháu không cần quà. Giúp được là vui.","You have a heart of gold.","Cháu có trái tim vàng."],
+ ["May we visit you again next winter?","Mùa đông sau tụi cháu ghé lại nhé?","Our gate is always open for you.","Cổng luôn mở đón các cháu."]]]}
+]};
+
+/* Trò chuyện nghỉ chân giữa hai tập: bé nói về bản thân */
+const CAMP = {
+1:[
+ ["What color do you like?","Bạn thích màu gì?",[["I like red.","Mình thích màu đỏ."],["I like blue.","Mình thích màu xanh dương."],["I like yellow.","Mình thích màu vàng."]]],
+ ["What animal do you like?","Bạn thích con gì?",[["I like dogs.","Mình thích chó."],["I like cats.","Mình thích mèo."],["I like tigers.","Mình thích hổ."]]],
+ ["What do you like to eat?","Bạn thích ăn gì?",[["I like rice.","Mình thích cơm."],["I like noodles.","Mình thích mì."],["I like chicken.","Mình thích thịt gà."]]],
+ ["Can you ride a bike?","Bạn biết đi xe đạp không?",[["Yes, I can.","Biết."],["No, I can't.","Chưa biết."],["I can ride fast.","Mình đạp nhanh được."]]],
+ ["How are you now?","Giờ bạn thấy sao?",[["I am happy.","Mình vui."],["I am hungry.","Mình đói."],["I am fine, thank you.","Mình khỏe, cảm ơn."]]],
+ ["Who do you play with?","Bạn chơi với ai?",[["I play with my brother.","Mình chơi với anh em trai."],["I play with my dad.","Mình chơi với bố."],["I play with my mom.","Mình chơi với mẹ."]]],
+ ["What toy do you have?","Bạn có đồ chơi gì?",[["I have a car.","Mình có ô tô."],["I have a robot.","Mình có rô-bốt."],["I have a ball.","Mình có quả bóng."]]],
+ ["What can you do?","Bạn biết làm gì?",[["I can run.","Mình biết chạy."],["I can draw.","Mình biết vẽ."],["I can count to ten.","Mình đếm được đến mười."]]]
+],
+2:[
+ ["Let's take a break. What do you usually do after school?","Nghỉ chút nào. Tan học bạn thường làm gì?",[["I usually play football with my friends.","Mình thường đá bóng với bạn."],["I often read books at home.","Mình hay đọc sách ở nhà."],["I do my homework and then I play.","Mình làm bài rồi mới chơi."]]],
+ ["What is your favorite subject at school?","Môn học yêu thích của bạn là gì?",[["My favorite subject is maths.","Mình thích nhất môn toán."],["I love art because I like drawing.","Mình thích mỹ thuật vì mê vẽ."],["I like English very much.","Mình rất thích tiếng Anh."]]],
+ ["What did you do yesterday?","Hôm qua bạn làm gì?",[["Yesterday I went to school.","Hôm qua mình đi học."],["I played with my brother yesterday.","Hôm qua mình chơi với anh em."],["I watched a cartoon with my family.","Mình xem hoạt hình với gia đình."]]],
+ ["Can you tell me about your family?","Kể mình nghe về gia đình bạn đi?",[["I live with my parents and my brother.","Mình sống với bố mẹ và anh em trai."],["My family likes eating dinner together.","Nhà mình thích ăn tối cùng nhau."],["My dad and mom are very kind.","Bố mẹ mình rất tốt."]]],
+ ["What do you want to do this weekend?","Cuối tuần bạn muốn làm gì?",[["I want to go to the park.","Mình muốn ra công viên."],["I would like to visit my grandparents.","Mình muốn thăm ông bà."],["I am going to ride my bike.","Mình sẽ đi xe đạp."]]],
+ ["Which do you like better, summer or winter?","Bạn thích mùa hè hay mùa đông hơn?",[["I like summer because I can swim.","Mình thích hè vì được bơi."],["I like winter because it is cool.","Mình thích đông vì mát."],["I like both of them.","Mình thích cả hai."]]],
+ ["What is your favorite food, and why?","Món bạn thích nhất là gì, vì sao?",[["I love noodles because they are delicious.","Mình mê mì vì ngon."],["My favorite food is fried chicken.","Mình thích nhất gà rán."],["I like fruit because it is healthy.","Mình thích trái cây vì tốt cho sức khỏe."]]],
+ ["If you had a magic power, what would it be?","Nếu có phép thuật, bạn muốn phép gì?",[["I would like to fly in the sky.","Mình muốn bay trên trời."],["I want to talk to animals.","Mình muốn nói chuyện với động vật."],["I would make everyone happy.","Mình sẽ làm mọi người vui."]]]
+]};
+const PRAISE=[["Good to know!","Mình biết rồi nhé!"],["That's nice!","Hay đấy!"],["Great answer!","Trả lời hay lắm!"],["Cool! Thank you.","Tuyệt! Cảm ơn bạn."]];
+
+/* ========== ỨNG DỤNG ========== */
+const $=id=>document.getElementById(id);
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const synth=window.speechSynthesis;
+
+let user=null, save=null, vars={}, queue=[], turn=null, rec=null, recId=0, listening=false, heard="", alts=[], tries=0, session=0, showVi=true, speaking=0;
+
+/* ---- Lưu tiến độ ---- */
+function load(){
+  let s=null;
+  try{s=JSON.parse(localStorage.getItem("ea_"+user.id))}catch(e){}
+  save=Object.assign({stars:0,episodes:0,badges:[],order:[],camp:[],speed:user.level===1?0.7:0.9},s||{});
+}
+function store(){try{localStorage.setItem("ea_"+user.id,JSON.stringify(save))}catch(e){}}
+function score(){$("score").textContent=`⭐ ${save.stars}  🏅 ${save.episodes}`}
+
+/* ---- Đọc tiếng Anh ---- */
+function voice(){
+  const v=synth?synth.getVoices().filter(x=>/^en[-_]/i.test(x.lang)):[];
+  return v.find(x=>/natural/i.test(x.name)&&/en-US/i.test(x.lang))||v.find(x=>/Google US/i.test(x.name))||v.find(x=>/en-US/i.test(x.lang))||v[0];
+}
+function say(text){
+  if(!synth)return;
+  stopMic();
+  synth.cancel();
+  const my=++speaking;
+  const parts=text.match(/[^.!?]+[.!?]*/g)||[text];
+  $("mic").disabled=true;
+  // nút Nói khóa trong lúc máy đọc để micro không thu nhầm
+  const free=()=>{if(my===speaking)$("mic").disabled=!SR};
+  parts.forEach((p,i)=>{
+    const u=new SpeechSynthesisUtterance(p.trim());
+    const v=voice(); if(v)u.voice=v;
+    u.lang="en-US"; u.rate=save.speed;
+    if(i===parts.length-1){u.onend=free;u.onerror=free}
+    synth.speak(u);
+  });
+  setTimeout(free,Math.min(20000,2500+text.length*110)); // phòng khi trình duyệt không báo đọc xong
+}
+
+/* ---- Khung chat ---- */
+function add(el){const c=$("chat");c.appendChild(el);while(c.children.length>80)c.firstChild.remove();c.scrollTop=c.scrollHeight}
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function bubble(en,vi,me,icon){
+  const m=el("div","msg"+(me?" me":"")), b=el("div","b");
+  b.append(el("div","en",en));
+  if(vi){b.append(el("div","vi",vi))}
+  if(!me){const r=el("button","replay","🔊");r.title="Nghe lại";r.onclick=()=>say(en);b.append(r);m.append(el("div","av",icon||"🤖"))}
+  m.append(b);add(m);
+}
+const sys=t=>add(el("div","sys",t));
+const fill=(s,i)=>s.replace(/\{(\w+)\}/g,(_,k)=>vars[k][i]);
+
+/* ---- Dòng truyện vô tận ---- */
+function newVars(){vars={};for(const k in POOL)vars[k]=rand(POOL[k])}
+function nextEpisode(){
+  const list=STORIES[user.level];
+  if(!save.order.length){
+    save.order=shuffle(list.map((_,i)=>i));
+    if(save.order.length>1&&save.order[0]===save.last)save.order.push(save.order.shift());
+  }
+  const ep=list[save.order[0]];
+  newVars();
+  queue=[{t:ep.intro,ep},{t:ep.fork,ep,fork:true},{t:ep.end,ep,end:true}];
+  sys(`${ep.icon} Chuyến phiêu lưu: ${ep.title}`);
+}
+function campTurn(){
+  const bank=CAMP[user.level];
+  if(!save.camp.length)save.camp=shuffle(bank.map((_,i)=>i));
+  return {t:bank[save.camp.shift()],camp:true};
+}
+function next(){
+  if(!queue.length)nextEpisode();
+  turn=queue.shift();
+  tries=0;
+  const [en,vi,opts]=turn.t;
+  const E=fill(en,0);
+  turn.en=E;
+  turn.opts=opts.map(o=>({en:fill(o[0],0),vi:fill(o[1],1),re:o[2]&&fill(o[2],0),rv:o[3]&&fill(o[3],1)}));
+  bubble(E,fill(vi,1),false,turn.camp?"🏕️":turn.ep.icon);
+  renderSugs(); resetAnswer(); $("dock").scrollTop=0;
+  $("chat").scrollTop=$("chat").scrollHeight; // cuộn lại sau khi khung gợi ý đổi chiều cao
+  return E;
+}
+function renderSugs(){
+  const box=$("sugs");box.textContent="";
+  turn.opts.forEach(o=>{
+    const d=el("div","sug"),t=el("div");
+    t.append(el("div","en",o.en),el("div","vi",o.vi));
+    const h=el("button",null,"🔊 Nghe");h.onclick=()=>say(o.en);
+    d.append(t,h);
+    if(!SR||turn.noMic){const p=el("button",null,"✔ Chọn");p.onclick=()=>{stopMic();heard=o.en;alts=[o.en];showHeard()};d.append(p)}
+    box.append(d);
+  });
+}
+
+/* ---- So câu bé nói với gợi ý ---- */
+function words(s){
+  const n=["zero","one","two","three","four","five","six","seven","eight","nine","ten"];
+  return s.toLowerCase().replace(/’/g,"'")
+    .replace(/\bcan't\b/g,"can not").replace(/\bcannot\b/g,"can not").replace(/\bwon't\b/g,"will not").replace(/n't\b/g," not")
+    .replace(/\bi'm\b/g,"i am").replace(/\blet's\b/g,"let us").replace(/'re\b/g," are").replace(/'ll\b/g," will").replace(/'s\b/g," is")
+    .replace(/\b(10|\d)\b/g,d=>n[+d]).replace(/[^a-z ]/g," ").split(/\s+/).filter(Boolean);
+}
+function near(a,b){ // chấp nhận lệch 1 chữ cái ở từ dài
+  if(a===b)return true;
+  if(a.length<4||b.length<4||Math.abs(a.length-b.length)>1)return false;
+  let i=0,j=0,d=0;
+  while(i<a.length&&j<b.length){
+    if(a[i]===b[j]){i++;j++;continue}
+    if(++d>1)return false;
+    if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}
+  }
+  return d+(a.length-i)+(b.length-j)<=1;
+}
+function similar(x,y){
+  const a=words(x),b=words(y);if(!a.length||!b.length)return 0;
+  const m=Array.from({length:a.length+1},()=>Array(b.length+1).fill(0));
+  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)
+    m[i][j]=near(a[i-1],b[j-1])?m[i-1][j-1]+1:Math.max(m[i-1][j],m[i][j-1]);
+  return 2*m[a.length][b.length]/(a.length+b.length);
+}
+
+/* ---- Micro ---- */
+function showHeard(){
+  $("heard").textContent=heard||(listening?"🎧 Đang nghe con nói…":"Câu con nói sẽ hiện ở đây");
+  $("send").disabled=!heard;
+}
+function resetAnswer(){stopMic();heard="";alts=[];$("hint").textContent=SR?"":"Trình duyệt này không nhận giọng nói. Hãy dùng Chrome hoặc Edge, hoặc bấm ✔ Chọn.";showHeard()}
+function stopMic(){
+  recId++;listening=false;
+  if(rec){try{rec.abort()}catch(e){}rec=null}
+  $("mic").classList.remove("on");$("mic").textContent="🎤 Nói";
+}
+function startMic(){
+  if(!SR)return;
+  if(synth){speaking++;synth.cancel()}
+  stopMic();
+  const my=++recId;
+  heard="";alts=[];listening=true;$("hint").textContent="";
+  rec=new SR();rec.lang="en-US";rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=3;
+  rec.onresult=e=>{
+    if(my!==recId)return;
+    const res=Array.from(e.results);
+    heard=res.map(r=>r[0].transcript.trim()).join(" ");
+    const a=[heard];
+    for(let k=1;k<3;k++)a.push(res.map(r=>(r[k]||r[0]).transcript.trim()).join(" "));
+    alts=a;showHeard();
+  };
+  rec.onerror=e=>{
+    if(my!==recId)return;
+    const msg={"not-allowed":"Micro đang bị chặn. Bố mẹ bấm biểu tượng ổ khóa trên thanh địa chỉ để cho phép.",
+      "no-speech":"Máy chưa nghe thấy. Con nói to hơn nhé.","audio-capture":"Không tìm thấy micro.",
+      "network":"Cần có mạng để nhận giọng nói.","service-not-allowed":"Trình duyệt không cho nhận giọng nói."}[e.error];
+    if(msg)$("hint").textContent=msg;
+    if(["not-allowed","audio-capture","network","service-not-allowed"].includes(e.error)){turn.noMic=true;renderSugs()}
+  };
+  rec.onend=()=>{if(my!==recId)return;listening=false;rec=null;$("mic").classList.remove("on");$("mic").textContent="🎤 Nói";showHeard()};
+  try{rec.start();$("mic").classList.add("on");$("mic").textContent="⏹ Dừng"}catch(e){stopMic();$("hint").textContent="Không mở được micro, con bấm lại nhé."}
+  showHeard();
+}
+
+/* ---- Gửi câu trả lời ---- */
+function submit(){
+  if(!heard)return;
+  const said=heard;
+  let best=0,pick=0;
+  turn.opts.forEach((o,i)=>(alts.length?alts:[said]).forEach(a=>{const s=similar(a,o.en);if(s>best){best=s;pick=i}}));
+  const ok=best>=0.5;
+  if(!ok&&tries<1){
+    tries++;resetAnswer();
+    $("hint").textContent=`Máy nghe là "${said}". Con bấm 🔊 Nghe một câu gợi ý rồi nói lại nhé!`;
+    return;
+  }
+  const stars=best>=0.85?3:best>=0.65?2:1;
+  save.stars+=stars;
+  resetAnswer();
+  bubble(said,"⭐".repeat(stars),true);
+  const o=turn.opts[pick];
+  let re,rv;
+  if(turn.camp){[re,rv]=rand(PRAISE)}
+  else if(ok){re=o.re;rv=o.rv}
+  else{re="Interesting idea! Now look!";rv="Ý lạ đấy! Giờ nhìn này!";if(!best)pick=Math.floor(Math.random()*3)}
+  if(turn.fork)queue.unshift({t:turn.ep.paths[pick],ep:turn.ep});
+  const done=turn.end;
+  bubble(re,rv,false,turn.camp?"🏕️":turn.ep.icon);
+  if(done){
+    save.episodes++;save.last=save.order.shift();
+    if(!save.badges.includes(turn.ep.title))save.badges.push(turn.ep.title);
+    sys(`🏅 Hoàn thành "${turn.ep.title}"! Con đã có ${save.stars} sao.`);
+    queue=[campTurn(),campTurn()];
+  }
+  store();score();
+  const q=next();
+  say(re+" "+q);
+}
+
+/* ---- Đăng nhập ---- */
+function enter(u){
+  user=u;load();session++;
+  $("login").classList.add("hidden");$("app").classList.remove("hidden");
+  $("chat").textContent="";queue=[];
+  $("who").textContent="🧭 "+u.name;$("speed").value=String(save.speed);score();
+  const hi=u.level===1?["Hi! Welcome back!","Chào! Mừng bạn trở lại!"]:["Welcome back, explorer!","Mừng nhà thám hiểm trở lại!"];
+  bubble(hi[0],hi[1]);
+  const q=next();
+  say(hi[0]+" "+q);
+}
+function checkPin(){
+  const p=$("pin").value;
+  if(p.length<4)return;
+  $("pin").value="";
+  if(USERS[p]){$("err").textContent="";enter(USERS[p])}else $("err").textContent="Sai mật khẩu, con thử lại nhé!";
+}
+[1,2,3,4,5,6,7,8,9,"⌫",0].forEach(k=>{
+  const b=el("button",null,String(k));b.type="button";
+  if(k===0)b.style.gridColumn="2";
+  b.onclick=()=>{const p=$("pin");p.value=k==="⌫"?p.value.slice(0,-1):(p.value+k).slice(0,4);checkPin()};
+  $("pad").append(b);
+});
+$("pin").oninput=checkPin;
+$("form").onsubmit=e=>{e.preventDefault();checkPin()};
+$("mic").onclick=()=>{if(listening&&rec){rec.stop()}else startMic()};
+$("clear").onclick=()=>{resetAnswer()};
+$("send").onclick=submit;
+$("speed").onchange=e=>{save.speed=+e.target.value;store()};
+$("subs").onclick=()=>{
+  showVi=!showVi;$("subs").textContent="Phụ đề: "+(showVi?"Bật":"Tắt");
+  document.body.classList.toggle("novi",!showVi);
+};
+document.head.append(Object.assign(el("style"),{textContent:".novi .vi{display:none}"}));
+$("out").onclick=()=>{speaking++;synth&&synth.cancel();stopMic();store();$("app").classList.add("hidden");$("login").classList.remove("hidden")};
+if(!SR)$("mic").disabled=true;
+</script>
+</body>
+</html>
